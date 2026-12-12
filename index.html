@@ -67,7 +67,7 @@ li.next { background: var(--bg); border-color: var(--line); }
     <div class="bins" id="bins"></div>
   </section>
   <aside class="side">
-    <h2 id="heading">Feleacu</h2>
+    <h2 id="heading">Feleacu · calendar</h2>
     <ul id="list"></ul>
     <div class="legend">
       <span><b style="background:var(--plastic)"></b>Plastic, metal</span>
@@ -78,13 +78,34 @@ li.next { background: var(--bg); border-color: var(--line); }
 </div>
 
 <script>
-// Add new months here. Types: plastic, paper, glass.
-var SCHEDULE = {
+// KNOWN holds the dates read from the published calendar images. Add each new image's dates here.
+// After the last known date, every group repeats every 14 days from its latest known date,
+// until a newer image is added. Groups: paper-only dates, and plastic+glass dates.
+var KNOWN = {
   "2026-11-04": ["plastic", "glass"],
   "2026-11-11": ["paper"],
   "2026-11-18": ["plastic", "glass"],
-  "2026-11-25": ["paper"]
+  "2026-11-25": ["paper"],
+  "2026-12-02": ["plastic", "glass"],
+  "2026-12-09": ["paper"],
+  "2026-12-16": ["plastic", "glass"],
+  "2026-12-23": ["paper"],
+  "2026-12-30": ["plastic", "glass"]
 };
+var HORIZON_DAYS = 120;
+function buildSchedule(from){
+  var out = {}, k;
+  for (k in KNOWN) out[k] = KNOWN[k];
+  var groups = {};
+  Object.keys(KNOWN).sort().forEach(function(d){ groups[KNOWN[d].join("+")] = d; }); // latest date per group
+  var end = new Date(from.getFullYear(), from.getMonth(), from.getDate() + HORIZON_DAYS);
+  Object.keys(groups).forEach(function(g){
+    var d = parse(groups[g]);
+    for (d.setDate(d.getDate() + 14); d <= end; d.setDate(d.getDate() + 14)) out[key(d)] = g.split("+");
+  });
+  return out;
+}
+var SCHEDULE = {};
 var NAMES = { plastic: "Plastic, metal", paper: "Hârtie, carton", glass: "Sticlă" };
 var DAYS = ["duminică","luni","marți","miercuri","joi","vineri","sâmbătă"];
 var MONTHS = ["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
@@ -100,6 +121,7 @@ function today(){
 function label(k){ var d=parse(k); return DAYS[d.getDay()]+" "+d.getDate()+" "+MONTHS[d.getMonth()]; }
 function render(){
   var t = today(), tk = key(t);
+  SCHEDULE = buildSchedule(t);
   var keys = Object.keys(SCHEDULE).sort();
   var next = keys.filter(function(k){ return k >= tk; })[0];
   var when = document.getElementById("when"), date = document.getElementById("date"), bins = document.getElementById("bins"), eb = document.getElementById("eyebrow");
@@ -119,7 +141,9 @@ function render(){
     date.textContent = "Nu mai sunt date în calendar.";
   }
   var ul = document.getElementById("list"); ul.innerHTML = "";
-  keys.forEach(function(k){
+  var firstUp = keys.indexOf(next);
+  var shown = firstUp < 0 ? keys.slice(-1) : keys.slice(Math.max(0, firstUp - 1), firstUp + 7);
+  shown.forEach(function(k){
     var d = parse(k), li = document.createElement("li");
     li.className = k < tk ? "past" : k === next ? "next" : "";
     li.innerHTML = '<span class="d">' + d.getDate() + ' ' + SHORT[d.getMonth()] + '<small>' + DAYS[d.getDay()] + '</small></span><span class="dots">' +
